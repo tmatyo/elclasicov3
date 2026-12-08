@@ -40,15 +40,18 @@ export default function Countdown({ time, passMatchTimeToParent }: CountdownProp
 			const now = new Date();
 
 			if (first) {
-				// calculate the date of the scheduled el clasico with the actual year
+				// "DD.MM. HH:MM" (year omitted) or "DD.MM.YYYY" (far-future match, kickoff time not known yet)
 				const matchTime: string[] = time.replace(" ", "").replace(":", ".").split(".");
-				const deadline: Date = new Date(
-					now.getFullYear(),
-					parseInt(matchTime[1]) - 1,
-					parseInt(matchTime[0]),
-					parseInt(matchTime[2]),
-					parseInt(matchTime[3]),
-				);
+				const hasYear = /^\d{4}$/.test(matchTime[2]);
+				const deadline: Date = hasYear
+					? new Date(parseInt(matchTime[2]), parseInt(matchTime[1]) - 1, parseInt(matchTime[0]))
+					: new Date(
+							now.getFullYear(),
+							parseInt(matchTime[1]) - 1,
+							parseInt(matchTime[0]),
+							parseInt(matchTime[2]),
+							parseInt(matchTime[3]),
+						);
 				const proposedCountDown = deadline.valueOf() - now.valueOf();
 
 				// if the date is in the past but not longer than 24h,
@@ -60,7 +63,7 @@ export default function Countdown({ time, passMatchTimeToParent }: CountdownProp
 				}
 				// if the date suppose to be before yesterday,
 				// lets assume the date is for next year
-				else if (proposedCountDown < oneDayInThePast) {
+				else if (proposedCountDown < oneDayInThePast && !hasYear) {
 					deadline.setFullYear(deadline.getFullYear() + 1);
 				}
 
