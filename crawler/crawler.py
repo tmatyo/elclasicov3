@@ -5,7 +5,9 @@
 # v2.0 - 17-May-2024
 # v3.0 - 24-Mar-2026
 #
-# Tool for crawling livescore.sk to get next el clasico schedule and transfermarkt for historical data
+# Tool for crawling 
+#  - livescore.sk to get next el clasico schedule 
+#  - transfermarkt.com for historical data
 #
 
 import datetime
@@ -18,10 +20,15 @@ schedule_url = "https://www.flashscore.sk/tim/real-madrid/W8mj7MDD/program/"
 fixture_url = "https://www.transfermarkt.com/vergleich/vereineBegegnungen/statistik/131_418"
 target = "Barcelona"
 
+# class names
+schedule_match_class = '.event__match'
+home_team_class = '.event__homeParticipant'
+away_team_class = '.event__awayParticipant'
+match_time_class = '.event__stageTime'
 
 def crawl(mode):
     results = []
-    print(f'Starting...{mode}')
+    print(f'Crawler mode: {mode}. Time: {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=True,
@@ -39,7 +46,17 @@ def crawl(mode):
 
         if (mode == "schedule"):
             page.goto(schedule_url)
-            page.wait_for_selector('.event__match')
+            page.wait_for_load_state('networkidle')
+            
+            try:
+                page.wait_for_selector('.event__match', timeout=30000)
+            except Exception as e:
+                # Save a screenshot for debugging
+                debug_file_name = f"debug_{mode}_{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.png"
+                page.screenshot(path=debug_file_name)
+                print(f"Failed to find schedule selector, see {debug_file_name}: {e}")
+                raise
+            
             results = get_schedule(page)
         elif (mode == "fixture"):
             page.goto(fixture_url)
@@ -49,12 +66,14 @@ def crawl(mode):
             try:
                 page.click('button:has-text("Accept")', timeout=5000)
             except:
+                print("Cookie consent popup not found. Executing without accepting cookies.")
                 pass
 
             try:
                 page.click(
                     '[data-testid="cookie-accept"], .cookie-consent-accept, button[aria-label*="cookie"]', timeout=5000)
             except:
+                print("Cookie consent accept button not found. Executing without accepting cookies.")
                 pass
 
             # Try to click "Begin" button if verification page appears
@@ -62,21 +81,21 @@ def crawl(mode):
                 page.click('button:has-text("Begin")', timeout=5000)
                 page.wait_for_load_state('networkidle')
             except:
+                print("Begin button not found. Executing without clicking Begin.")
                 pass
 
             try:
                 page.wait_for_selector('tr', timeout=60000)
             except Exception as e:
                 # Save a screenshot for debugging
-                now = datetime.datetime.now()
-                debug_file_name = f"debug_{mode}_{now.strftime('%Y-%m-%d_%H-%M-%S')}.png"
+                debug_file_name = f"elclasico_debug_{mode}_{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.png"
                 page.screenshot(path=debug_file_name)
                 print(f"Failed to find table, see {debug_file_name}: {e}")
                 raise
 
             results = get_fixtures(page)
         else:
-            print(f'Mode {mode} was useless...')
+            print(f'Mode "{mode}" does not exist. Please choose either "schedule" or "fixture".')
 
         browser.close()
         return results
@@ -86,33 +105,41 @@ def get_schedule(page) -> List:
     schedule = []
 
     # find the schedule
-    matches = page.locator('.event__match')
-    print(f"Scheduled matches: {matches.count()}:")
+    matches = page.locator(schedule_match_class)
+    print(f"Number of scheduled matches: {matches.count()}.")
 
     # loop through the schedule to get relevant data
     for i in range(matches.count()):
         match = matches.nth(i)
-        home = match.locator('.event__homeParticipant').inner_text()
-        away = match.locator('.event__awayParticipant').inner_text()
+        # Flashscore lazily renders rows (dates/teams) only once they are scrolled into view
+        match.scroll_into_view_if_needed()
+        match.locator(match_time_class).wait_for(timeout=10000)
+        home = match.locator(home_team_class).inner_text()
+        away = match.locator(away_team_class).inner_text()
 
         # if its elclasico, save data
         if (home.startswith(target) or away.startswith(target)):
-            match_time = match.locator('.event__time').inner_text()
+            match_time = match.locator(match_time_class).inner_text()
 
             date_cells = match_time.strip().split('.')
-            crawl_time = f"{date_cells[1]}.{date_cells[0]}.{date_cells[2]}"
-            now = datetime.datetime.now()
-            year = now.year if is_date_in_future(
-                now, crawl_time) else now.year + 1
+            if len(date_cells) == 3 and date_cells[2].isdigit():
+                # far-future matches come as "DD.MM.YYYY" without kickoff time yet
+                time_parsed = f"{date_cells[2]}.{date_cells[1]}.{date_cells[0]}. 00:00"
+            else:
+                crawl_time = f"{date_cells[1]}.{date_cells[0]}.{date_cells[2]}"
+                now = datetime.datetime.now()
+                year = now.year if is_date_in_future(
+                    now, crawl_time) else now.year + 1
+                time_parsed = f"{str(year)}.{crawl_time}"
 
             schedule.append({
                 'time': match_time,
-                'time_parsed': f"{str(year)}.{crawl_time}",
+                'time_parsed': time_parsed,
                 'home_team': home,
                 'away_team': away
             })
 
-    print(f"El clasico found: {len(schedule)}")
+    print(f"El clasicos found: {len(schedule)}")
     return schedule
 
 
@@ -209,8 +236,26 @@ def is_date_in_future(now, match_time):
 def match_key(match):
     return (match["time_parsed"], match["home_team"], match["away_team"])
 
+def need_to_crawl_fixtures(old_schedule, new_schedule):
+    # None or a non-list (e.g. an error payload) means the stored schedule is unknown,
+    # so there is nothing reliable to compare against and the POST would likely fail too
+    if not isinstance(old_schedule, list) or not isinstance(new_schedule, list):
+        return False
+
+    # nothing scheduled before, nothing scheduled now: nothing happened
+    if not old_schedule and not new_schedule:
+        return False
+
+    # first run, a new match got scheduled, or the next match was played and no other is scheduled
+    if not old_schedule or not new_schedule:
+        return True
+
+    # compare the NEXT el clasico only
+    return match_key(old_schedule[0]) != match_key(new_schedule[0])
+
 
 if __name__ == "__main__":
+    print(f"CRON JOB STARTED AT {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     # load old schedule
     old_schedule = get_current_schedule()
     print(f"Old schedule: {old_schedule}")
@@ -219,19 +264,11 @@ if __name__ == "__main__":
     new_schedule = crawl("schedule")
     print(f"New schedule: {new_schedule}")
 
-    # no old schedule JSON or no elclasico was scheduled at last run
-    # new crawl has an actual date, so its either a first run or a new match was scheduled since last crawl, lets get list of fixtures
-    # if they would equal, nothing changed, so lets not waste compute on crawling a long list of fixtures, since nothing changed
-    #
-    # IMPORTANT: old_schedule_json[0] is not THE ONLY elclasico scheduled, but THE NEXT elclasico
-    # new match was scheduled since last crawl with a closer date, or a match was played and another is still scheduled so lets get list of fixtures
-    # if they would equal, nothing was played, so no need to waste compute on loading fixtures, since they would be the same
-    same = (old_schedule and new_schedule and match_key(
-        old_schedule[0]) == match_key(new_schedule[0]))
-
-    if not same:
+    if need_to_crawl_fixtures(old_schedule, new_schedule):
         print("Schedule changed, crawling fixtures...")
         fix_and_stat = crawl("fixture")
         post_data({**fix_and_stat, 'schedules': new_schedule})
     else:
         print("Schedule is the same, skipping crawling fixtures...")
+    
+    print(f"CRON JOB ENDED AT {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")

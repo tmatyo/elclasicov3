@@ -1,2 +1,2 @@
-# Run every day at 2:34
-34 2 * * * root export $(cat /proc/1/environ | tr '\0' '\n' | xargs) && /usr/local/bin/python /app/crawler.py >> /var/log/crawler.log 2>&1
+# Run every day at 2:34 and redirect prints to PID 1's streams so we can read them in coolify
+34 2 * * * root export $(cat /proc/1/environ | tr '\0' '\n' | xargs) && /usr/local/bin/python -u /app/crawler.py > /proc/1/fd/1 2> /proc/1/fd/2
