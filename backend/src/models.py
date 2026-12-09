@@ -9,7 +9,8 @@ DB_PASS = os.getenv("DB_PASS", "")
 DB_NAME = os.getenv("DB_NAME", "elclasico")
 
 DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASS}@{DB_HOST}:3306/{DB_NAME}"
-engine = create_engine(DATABASE_URL)
+# MySQL closes idle connections (wait_timeout); validate pooled connections before use and recycle old ones
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=1800)
 
 
 class Schedule(SQLModel, table=True):
