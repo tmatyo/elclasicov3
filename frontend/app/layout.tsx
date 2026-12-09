@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Quicksand } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-	variable: "--font-geist-sans",
-	subsets: ["latin"],
+const barlow = Barlow({
+	variable: "--font-barlow",
+	subsets: ["latin", "latin-ext"],
+	weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
-	subsets: ["latin"],
-});
-
-const quicksand = Quicksand({
-	variable: "--font-quicksand",
-	subsets: ["latin"],
+const barlowCondensed = Barlow_Condensed({
+	variable: "--font-barlow-condensed",
+	subsets: ["latin", "latin-ext"],
+	weight: ["500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -29,14 +26,14 @@ export default function RootLayout({
 }>) {
 	return (
 		<html
-			lang="en"
-			className={`${geistSans.variable} ${geistMono.variable} ${quicksand.variable} h-full w-full antialiased`}
+			lang="sk"
+			className={`${barlow.variable} ${barlowCondensed.variable} h-full w-full antialiased`}
 			suppressHydrationWarning
 		>
-			<body className="min-h-full flex flex-col" suppressHydrationWarning>
-				{children}
-				<footer className="text-center py-2.5">
-					<p className="text-sm text-gray-500">
+			<body className="min-h-full flex flex-col font-sans text-navy" suppressHydrationWarning>
+				<main className="flex-1">{children}</main>
+				<footer className="border-t border-mist text-center py-6 px-4">
+					<p className="text-sm text-navy/60">
 						© {new Date().getFullYear()} El Clasico. Všetky práva vyhradené.
 					</p>
 				</footer>

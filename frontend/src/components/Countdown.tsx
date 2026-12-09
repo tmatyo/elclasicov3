@@ -77,34 +77,25 @@ export default function Countdown({ time, passMatchTimeToParent }: CountdownProp
 		}, 1000);
 	}, [time]);
 
+	const cells = [
+		{ value: countDown.days, label: "Dní" },
+		{ value: countDown.hours, label: "Hodín" },
+		{ value: countDown.minutes, label: "Minút" },
+		{ value: countDown.seconds, label: "Sekúnd" },
+	];
+
 	return (
-		<div id="countdown">
-			<div className="grid w-full text-center text-white sm:gap-1.25 grid-cols-[repeat(auto-fit,minmax(50%,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(100px,1fr))] md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
-				<div className="cd-cell mb-2.5 sm:mb-0">
-					<div className="w-25 h-25 mx-auto mb-1.25 leading-25 text-[50px] font-bold bg-[#26cdcb] md:w-full text-shadow-[1px_1px_5px_#136d6c]">
-						{countDown.days}
+		<div id="countdown" role="timer" className="grid grid-cols-4 gap-2 sm:gap-4 w-full max-w-3xl mx-auto text-center text-white">
+			{cells.map(({ value, label }) => (
+				<div key={label} className="overflow-hidden rounded-lg sm:rounded-xl shadow-md shadow-navy/10">
+					<div className="py-3 sm:py-6 bg-teal font-display font-bold tabular-nums leading-none text-4xl min-[420px]:text-5xl sm:text-7xl text-shadow-[1px_1px_5px_#136d6c]">
+						{value}
 					</div>
-					<div className="w-25 mx-auto bg-[#26cdcb] uppercase text-[15px] font-bold md:w-full">Dní</div>
-				</div>
-				<div className="cd-cell mb-2.5 sm:mb-0">
-					<div className="w-25 h-25 mx-auto mb-1.25 leading-25 text-[50px] font-bold bg-[#26cdcb] md:w-full text-shadow-[1px_1px_5px_#136d6c]">
-						{countDown.hours}
+					<div className="py-1 sm:py-1.5 bg-navy font-display font-semibold uppercase tracking-wider text-[11px] min-[420px]:text-sm sm:text-base">
+						{label}
 					</div>
-					<div className="w-25 mx-auto bg-[#26cdcb] uppercase text-[15px] font-bold md:w-full">Hodín</div>
 				</div>
-				<div className="cd-cell mb-2.5 sm:mb-0">
-					<div className="w-25 h-25 mx-auto mb-1.25 leading-25 text-[50px] font-bold bg-[#26cdcb] md:w-full text-shadow-[1px_1px_5px_#136d6c]">
-						{countDown.minutes}
-					</div>
-					<div className="w-25 mx-auto bg-[#26cdcb] uppercase text-[15px] font-bold md:w-full">Minút</div>
-				</div>
-				<div className="cd-cell mb-2.5 sm:mb-0">
-					<div className="w-25 h-25 mx-auto mb-1.25 leading-25 text-[50px] font-bold bg-[#26cdcb] md:w-full text-shadow-[1px_1px_5px_#136d6c]">
-						{countDown.seconds}
-					</div>
-					<div className="w-25 mx-auto bg-[#26cdcb] uppercase text-[15px] font-bold md:w-full">Sekúnd</div>
-				</div>
-			</div>
+			))}
 		</div>
 	);
 }

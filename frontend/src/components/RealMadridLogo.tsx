@@ -1,14 +1,13 @@
 export default function RealMadridLogo() {
 	return (
-		<div className="flex justify-center items-center h-60 w-auto">
+		<div className="flex justify-center items-center h-full w-full">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
-				width="142.95"
-				height="199.54"
+				className="h-full w-auto max-w-full"
 				x="0"
 				y="0"
 				version="1.1"
-				viewBox="0 0 407.534 526.786"
+				viewBox="0 -20 408 568"
 				xmlSpace="preserve"
 			>
 				<path

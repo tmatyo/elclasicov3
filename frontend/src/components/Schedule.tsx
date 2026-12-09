@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FetchResultSchedule, ScheduleProps } from "@/types/app";
 
 export default function Schedule(props: ScheduleProps) {
-	const [matchTime, setMatchTime] = useState<Date>(new Date());
+	const [matchTime, setMatchTime] = useState<Date | null>(null);
 	const [schedule, setSchedule] = useState<FetchResultSchedule | null>(null);
 
 	useEffect(() => {
@@ -27,10 +27,17 @@ export default function Schedule(props: ScheduleProps) {
 
 	return (
 		schedule && (
-			<div id="schedule" className="flex flex-col items-center pt-14 sm:pt-28 pb-12">
-				<div className="container 2xl:w-[60%] 2xl:mx-auto">
-					<h1 className="text-center mb-4 text-4xl font-bold tracking-tight text-heading md:text-5xl lg:text-6xl">Nasledujúce El Clasico</h1>
-					<h3 className="text-center text-3xl font-bold text-heading">{matchTime instanceof Date ? formatMatchTime(matchTime) : "-"}</h3>
+			<section id="schedule" className="relative overflow-hidden bg-linear-to-b from-mist to-white pt-12 sm:pt-20 pb-10 sm:pb-16 px-4">
+				<div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+					<div className="absolute size-[min(90vw,34rem)] rounded-full border border-teal/30" />
+				</div>
+				<div className="relative mx-auto w-full max-w-5xl">
+					<h1 className="text-center font-display font-bold uppercase tracking-wide text-4xl min-[420px]:text-5xl md:text-6xl lg:text-7xl text-navy">
+						Nasledujúce El Clasico
+					</h1>
+					<p className="mt-2 min-h-7 sm:min-h-9 text-center font-display font-semibold uppercase tracking-widest text-lg sm:text-2xl text-navy/70">
+						{matchTime ? formatMatchTime(matchTime) : ""}
+					</p>
 					<Banner
 						awayTeam={schedule ? assertName(schedule.away_team) : "-"}
 						homeTeam={schedule ? assertName(schedule.home_team) : "-"}
@@ -38,7 +45,7 @@ export default function Schedule(props: ScheduleProps) {
 					/>
 					<Countdown time={schedule?.time || ""} passMatchTimeToParent={getMatchTime} />
 				</div>
-			</div>
+			</section>
 		)
 	);
 }

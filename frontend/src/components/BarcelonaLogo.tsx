@@ -1,7 +1,7 @@
 export default function BarcelonaLogo() {
 	return (
-		<div className="flex justify-center items-center h-72 w-auto">
-			<svg xmlns="http://www.w3.org/2000/svg" width="142" height="144" version="1" >
+		<div className="flex justify-center items-center h-full w-full">
+			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 144" className="h-full w-auto max-w-full" version="1">
 				<g transform="translate(-111.77 -91.03)">
 					<g transform="translate(111.699 62.604) scale(.18927)">
 						<g transform="translate(2.485 13.596)">
