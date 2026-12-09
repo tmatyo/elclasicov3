@@ -5,6 +5,9 @@ import Fixtures from "@/src/components/Fixtures";
 import Stats from "@/src/components/Stats";
 import NoData from "@/src/components/NoData";
 
+// data changes daily via the crawler; without this Next prerenders the page at build time and serves that frozen HTML
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
 	const { data, error } = await useFetchData<FetchResultData>();
 	const { schedule, stats, fixtures } = data ?? { schedule: null, stats: null, fixtures: null };
