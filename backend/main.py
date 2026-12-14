@@ -1,7 +1,11 @@
+import hashlib
 import os
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 from backend.src.models import ImportDataRequest, get_db, create_tables, ChooseFavouriteRequest
 from backend.src.services import import_crawler_data, increment_favourite, get_crawler_data, get_schedule_from_db, get_stats_from_db, get_fixtures_from_db, get_favourites_from_db
 from backend.src.auth import verify_api_key
@@ -17,6 +21,7 @@ async def lifespan(app: FastAPI):
 
 allow_origins = os.getenv("ALLOW_ORIGINS", 'http://localhost:3000').split(',')
 
+
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -25,6 +30,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+def get_visitor_key(request: Request) -> str:
+    # X-Client-* headers are set by the frontend server; only trusted because the endpoint requires the API key
+    ip = request.headers.get("x-client-ip") or get_remote_address(request)
+    user_agent = request.headers.get("x-client-ua", "")
+    return f"{ip}:{hashlib.sha256(user_agent.encode()).hexdigest()[:16]}"
+
+
+limiter = Limiter(key_func=get_visitor_key)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 @app.get("/")
@@ -38,7 +54,8 @@ def import_data(data: ImportDataRequest, db: Session = Depends(get_db)):
 
 
 @app.post("/choose-favourite", dependencies=[Depends(verify_api_key)])
-def choose_favourite(data: ChooseFavouriteRequest, db: Session = Depends(get_db)):
+@limiter.limit("1/day")
+def choose_favourite(request: Request, data: ChooseFavouriteRequest, db: Session = Depends(get_db)):
     return increment_favourite(data.favourite, db)
 
 

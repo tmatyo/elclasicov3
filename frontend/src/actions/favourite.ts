@@ -1,4 +1,5 @@
 "use server";
+import { headers } from "next/headers";
 import { ChooseFavouriteResults } from "@/types/app";
 
 const TEAMS = ["real", "barca"];
@@ -12,14 +13,25 @@ export async function chooseFavourite(favourite: string): Promise<ChooseFavourit
 	}
 
 	const url = `${process.env.API_ENDPOINT}${process.env.API_CHOOSE_FAVOURITE}`;
+	const requestHeaders = await headers();
+	const visitorIp = requestHeaders.get("x-forwarded-for")?.split(",")[0].trim() || requestHeaders.get("x-real-ip") || "";
+	const userAgent = requestHeaders.get("user-agent") || "";
 
 	try {
 		const response = await fetch(url, {
 			method: "POST",
-			headers: { "Content-Type": "application/json", "X-API-Key": process.env.API_KEY },
+			headers: {
+				"Content-Type": "application/json",
+				"X-API-Key": process.env.API_KEY,
+				"X-Client-IP": visitorIp,
+				"X-Client-UA": userAgent,
+			},
 			body: JSON.stringify({ favourite }),
 			cache: "no-store",
 		});
+		if (response.status === 429) {
+			return { success: false, error: "rate_limited" };
+		}
 		if (!response.ok) {
 			throw new Error(`HTTP error! status: ${response.status}`);
 		}

@@ -46,7 +46,7 @@ const TEAMS: { id: Team; name: string; Logo: () => React.JSX.Element }[] = [
 export const ChooseFavourite = ({ data }: { data: FetchResultFavourites }) => {
 	const [counts, setCounts] = useState({ real: data?.real ?? 0, barca: data?.barca ?? 0 });
 	const [pending, setPending] = useState(false);
-	const [failed, setFailed] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 	const inFlight = useRef(false);
 	const voted = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
@@ -58,14 +58,14 @@ export const ChooseFavourite = ({ data }: { data: FetchResultFavourites }) => {
 		if (inFlight.current || voted) return;
 		inFlight.current = true;
 		setPending(true);
-		setFailed(false);
+		setError(null);
 
 		const result = await chooseFavourite(team);
 		if (result.success) {
 			setCounts({ real: result.real ?? counts.real, barca: result.barca ?? counts.barca });
 			saveVote(team);
 		} else {
-			setFailed(true);
+			setError(result.error);
 		}
 
 		setPending(false);
@@ -114,13 +114,15 @@ export const ChooseFavourite = ({ data }: { data: FetchResultFavourites }) => {
 				</div>
 
 				<p aria-live="polite" className="mt-4 min-h-6 text-center text-sm sm:text-base text-navy/70">
-					{failed
-						? "Hlas sa nepodarilo uložiť. Skús to prosím znova."
-						: voted
-							? "Ďakujeme za tvoj hlas!"
-							: pending
-								? "Ukladám tvoj hlas…"
-								: "Vyber si svoj tím. Hlasovať môžeš iba raz."}
+					{error === "rate_limited"
+						? "Z tejto adresy si už dnes hlasoval. Skús to zajtra."
+						: error
+							? "Hlas sa nepodarilo uložiť. Skús to prosím znova."
+							: voted
+								? "Ďakujeme za tvoj hlas!"
+								: pending
+									? "Ukladám tvoj hlas…"
+									: "Vyber si svoj tím. Hlasovať môžeš iba raz."}
 				</p>
 
 				<div className="mt-6 sm:mt-8">

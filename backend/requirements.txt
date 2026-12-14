@@ -6,6 +6,7 @@ certifi==2026.2.25
 cffi==2.0.0
 click==8.3.1
 cryptography==46.0.7
+Deprecated==3.0.1
 dnspython==2.8.0
 email-validator==2.3.0
 fastapi==0.135.2
@@ -19,9 +20,11 @@ httptools==0.7.1
 httpx==0.28.1
 idna==3.11
 Jinja2==3.1.6
+limits==5.8.0
 markdown-it-py==4.0.0
 MarkupSafe==3.0.3
 mdurl==0.1.2
+packaging==26.2
 playwright==1.58.0
 pycparser==3.0
 pydantic==2.12.5
@@ -39,6 +42,7 @@ rich-toolkit==0.19.7
 rignore==0.7.6
 sentry-sdk==2.56.0
 shellingham==1.5.4
+slowapi==0.1.10
 SQLAlchemy==2.0.48
 sqlmodel==0.0.37
 starlette==1.0.0
@@ -50,3 +54,4 @@ uvicorn==0.42.0
 uvloop==0.22.1
 watchfiles==1.1.1
 websockets==16.0
+wrapt==2.5.2
