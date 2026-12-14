@@ -49,17 +49,28 @@ class Fixture(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc))
 
+class Favourite(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    real: int
+    barca: int
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc))
+
+class ChooseFavouriteRequest(SQLModel):
+    favourite: str
 
 class ImportDataRequest(SQLModel):
     schedules: Optional[List[Schedule]] = []
     stats: Optional[List[Stat]] = []
     fixtures: Optional[List[Fixture]] = []
+    favourites: Optional[Favourite] = None
 
 
 class ResponseDataRequest(SQLModel):
     schedules: List[Schedule] = []
     stats: List[Stat] = []
     fixtures: List[Fixture] = []
+    favourites: Favourite = Favourite(real=0, barca=0)
 
 
 def get_db():

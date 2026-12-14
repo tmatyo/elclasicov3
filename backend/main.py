@@ -2,8 +2,8 @@ import os
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from backend.src.models import ImportDataRequest, get_db, create_tables
-from backend.src.services import import_crawler_data, get_crawler_data, get_schedule_from_db, get_stats_from_db, get_fixtures_from_db
+from backend.src.models import ImportDataRequest, get_db, create_tables, ChooseFavouriteRequest
+from backend.src.services import import_crawler_data, increment_favourite, get_crawler_data, get_schedule_from_db, get_stats_from_db, get_fixtures_from_db, get_favourites_from_db
 from backend.src.auth import verify_api_key
 from contextlib import asynccontextmanager
 from sqlmodel import Session
@@ -37,6 +37,11 @@ def import_data(data: ImportDataRequest, db: Session = Depends(get_db)):
     return import_crawler_data(data, db)
 
 
+@app.post("/choose-favourite", dependencies=[Depends(verify_api_key)])
+def choose_favourite(data: ChooseFavouriteRequest, db: Session = Depends(get_db)):
+    return increment_favourite(data.favourite, db)
+
+
 @app.get("/get-data")
 def get_data(db: Session = Depends(get_db)):
     return get_crawler_data(db)
@@ -55,6 +60,11 @@ def get_stat(db: Session = Depends(get_db)):
 @app.get("/get-fixture")
 def get_fixture(db: Session = Depends(get_db)):
     return get_fixtures_from_db(db)
+
+
+@app.get("/get-favourites")
+def get_favourites(db: Session = Depends(get_db)):
+    return get_favourites_from_db(db)
 
 
 if __name__ == "__main__":

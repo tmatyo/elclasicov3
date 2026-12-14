@@ -60,8 +60,22 @@ export interface FetchResultFixtures {
 	created_at: string;
 }
 
+export interface FetchResultFavourites {
+	real: number;
+	barca: number;
+	created_at: string;
+}
+
 export interface FetchResultData {
 	schedule: FetchResultSchedule[] | null;
+	favourites: FetchResultFavourites | null;
 	stats: FetchResultStats[] | null;
 	fixtures: FetchResultFixtures[] | null;
+}
+
+export interface ChooseFavouriteResults {
+	success: boolean;
+	error: string | null;
+	real?: number;
+	barca?: number;
 }
