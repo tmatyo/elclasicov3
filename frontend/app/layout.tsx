@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
@@ -35,6 +36,12 @@ export default function RootLayout({
 				<footer className="border-t border-mist text-center py-6 px-4">
 					<p className="text-sm text-navy/60">
 						© {new Date().getFullYear()} El Clasico. Všetky práva vyhradené.
+					</p>
+					<p className="mt-1 text-sm text-navy/60">
+						Nepoužívame sledovacie ani reklamné cookies. Ukladáme iba technické údaje nevyhnutné pre fungovanie ankety.{" "}
+						<Link href="/gdpr" className="underline hover:text-teal">
+							Viac informácií
+						</Link>
 					</p>
 				</footer>
 			</body>
